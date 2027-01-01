@@ -36,6 +36,28 @@ async def test_user_then_model_step(hass, sim):
     assert not ir.async_get(hass).async_get_issue(DOMAIN, f"model_mismatch_{entry.entry_id}")
 
 
+async def test_name_blank_uses_device_label_or_model(hass, sim):
+    # Factory label ("LW_...") -> "Lightware <model>"
+    sim.tree["/V1/MANAGEMENT/LABEL"]["props"]["DeviceLabel"]["value"] = "LW_UCX-4x2-HC30_TEST0001"
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    import voluptuous as vol
+    (name_key,) = [k for k in result["data_schema"].schema if str(k) == CONF_NAME]
+    assert isinstance(name_key, vol.Optional) and name_key.default is vol.UNDEFINED   # blank, not "Desk KVM"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_HOST: sim.host, CONF_PORT: sim.port})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_MODEL: "UCX-4x2-HC30", CONF_OCS: False})
+    await hass.async_block_till_done()
+    assert result["title"] == "Lightware UCX-4x2-HC30"
+
+
+async def test_name_blank_uses_custom_device_label(hass, sim):
+    sim.tree["/V1/MANAGEMENT/LABEL"]["props"]["DeviceLabel"]["value"] = "Boardroom switcher"
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_HOST: sim.host, CONF_PORT: sim.port, CONF_NAME: "  "})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_MODEL: "UCX-4x2-HC30", CONF_OCS: False})
+    await hass.async_block_till_done()
+    assert result["title"] == "Boardroom switcher"
+
+
 async def test_cannot_connect(hass, sim):
     port = sim.port
     await sim.stop()

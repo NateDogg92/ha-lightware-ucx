@@ -10,7 +10,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResu
 from homeassistant.const import CONF_HOST, CONF_NAME, CONF_PORT
 from homeassistant.core import callback
 
-from .const import CONF_ADVANCED, CONF_MODEL, CONF_OCS, DEFAULT_NAME, DOMAIN, MODEL_CHOICES, MODELS, model_base
+from .const import CONF_ADVANCED, CONF_MODEL, CONF_OCS, DOMAIN, MODEL_CHOICES, MODELS, model_base
 from homeassistant.helpers.selector import SelectSelector, SelectSelectorConfig, SelectSelectorMode
 from .lw3 import DEFAULT_PORT, LW3Client
 
@@ -19,7 +19,9 @@ async def _probe(host: str, port: int) -> dict[str, str]:
     client = LW3Client(host, port)
     try:
         await client._open()  # one-shot: no supervisor/reconnect needed here
-        return (await client.get("/.*")).properties
+        info = (await client.get("/.*")).properties
+        info.update((await client.get("/V1/MANAGEMENT/LABEL.DeviceLabel")).properties)
+        return info
     finally:
         await client.close()
 
@@ -36,7 +38,7 @@ class UCXConfigFlow(ConfigFlow, domain=DOMAIN):
         """Which UCX this is: pre-selected from what the device reports; LCC isn't reported, so pick it here."""
         if user_input is not None:
             return self.async_create_entry(
-                title=self._user[CONF_NAME],
+                title=self._title,
                 data={CONF_HOST: self._user[CONF_HOST], CONF_PORT: self._user[CONF_PORT]},
                 options={CONF_MODEL: user_input[CONF_MODEL], CONF_OCS: user_input[CONF_OCS], CONF_ADVANCED: False},
             )
@@ -61,6 +63,7 @@ class UCXConfigFlow(ConfigFlow, domain=DOMAIN):
                     self._abort_if_unique_id_configured(updates={CONF_HOST: user_input[CONF_HOST]})
                     self._user = user_input
                     self._detected = info.get("/.ProductName", "")
+                    self._title = (user_input.get(CONF_NAME) or "").strip() or _default_title(info)
                     return await self.async_step_model()
         return self.async_show_form(
             step_id="user",
@@ -68,7 +71,7 @@ class UCXConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Schema({
                     vol.Required(CONF_HOST): str,
                     vol.Required(CONF_PORT, default=DEFAULT_PORT): int,
-                    vol.Required(CONF_NAME, default=DEFAULT_NAME): str,
+                    vol.Optional(CONF_NAME): str,
                 }),
                 user_input,
             ),
@@ -82,6 +85,15 @@ def _model_schema(default_model: str, ocs: bool) -> vol.Schema:
             options=MODEL_CHOICES, mode=SelectSelectorMode.DROPDOWN, sort=False)),
         vol.Required(CONF_OCS, default=ocs): bool,
     })
+
+
+def _default_title(info: dict[str, str]) -> str:
+    """No name given: the label set on the UCX itself, unless it's the factory one
+    ("LW_<product>_<serial>"), else "Lightware <product>"."""
+    label = info.get("/V1/MANAGEMENT/LABEL.DeviceLabel", "").strip()
+    if label and not label.startswith("LW_"):
+        return label
+    return f"Lightware {info.get('/.ProductName', 'UCX')}"
 
 
 def _default_model(detected: str) -> str:

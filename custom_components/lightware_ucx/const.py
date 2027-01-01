@@ -1,7 +1,6 @@
 """Constants for the Lightware UCX integration."""
 
 DOMAIN = "lightware_ucx"
-DEFAULT_NAME = "Desk KVM"
 
 PLATFORMS = ["binary_sensor", "button", "number", "select", "sensor", "switch", "text"]
 

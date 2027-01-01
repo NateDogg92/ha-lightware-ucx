@@ -3,11 +3,11 @@
     "step": {
       "user": {
         "title": "Lightware UCX",
-        "description": "Connects over the LW3 protocol (TCP port 6107) for instant two-way updates.",
+        "description": "Connects over the LW3 protocol (TCP port 6107) for instant two-way updates. Leave the name empty to use the name set on the switcher (or its model).",
         "data": {
           "host": "Host",
           "port": "LW3 port",
-          "name": "Name"
+          "name": "Name (optional)"
         }
       },
       "model": {
