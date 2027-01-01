@@ -1,0 +1,51 @@
+switch_video:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: lightware_ucx
+    input:
+      required: true
+      example: I1
+      selector:
+        text:
+    output:
+      example: O1
+      selector:
+        text:
+route:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: lightware_ucx
+    routes:
+      required: true
+      example: "I1:O1;I3:O2;U1:H1"
+      selector:
+        text:
+toggle_video:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: lightware_ucx
+    inputs:
+      example: ["I1", "I2"]
+      selector:
+        object:
+    layouts:
+      example: [{"O1": "I1", "O2": "I3"}, {"O1": "I2", "O2": "I4"}]
+      selector:
+        object:
+send_command:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: lightware_ucx
+    command:
+      required: true
+      example: "GET /V1/MEDIA/VIDEO/XP/O1.ConnectedSource"
+      selector:
+        text:

@@ -1,0 +1,14 @@
+{
+  "domain": "lightware_ucx",
+  "name": "Lightware UCX",
+  "codeowners": [
+    "@NateDogg92"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/NateDogg92/ha-lightware-ucx",
+  "integration_type": "device",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/NateDogg92/ha-lightware-ucx/issues",
+  "requirements": [],
+  "version": "0.3.1"
+}

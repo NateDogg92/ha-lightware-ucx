@@ -1,0 +1,115 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Lightware UCX",
+        "description": "Connects over the LW3 protocol (TCP port 6107) for instant two-way updates.",
+        "data": {
+          "host": "Host",
+          "port": "LW3 port",
+          "name": "Name"
+        }
+      },
+      "model": {
+        "title": "Which UCX is this?",
+        "description": "The switcher reports itself as **{detected}**. Confirm the model, or pick the -LCC variant (Lightware Crypto Core models report the same name). The model switches model-specific features on, such as Dante controls on the -BD model and the correct USB-C charging limit.",
+        "data": {
+          "model": "Model",
+          "ocs_connected": "An occupancy sensor is wired to the OCS input"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect to the LW3 port on that host.",
+      "not_ucx": "The device answered but is not a Lightware UCX switcher."
+    },
+    "abort": {
+      "already_configured": "This switcher is already configured."
+    }
+  },
+  "services": {
+    "switch_video": {
+      "name": "Switch video",
+      "description": "Route a video input to one output, or to every output if no output is given.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Device",
+          "description": "Only needed with more than one UCX."
+        },
+        "input": {
+          "name": "Input",
+          "description": "Port id (I1), number (1) or port name (USB-C in 1)."
+        },
+        "output": {
+          "name": "Output",
+          "description": "Port id (O1), number or name. Leave empty for all outputs."
+        }
+      }
+    },
+    "toggle_video": {
+      "name": "Toggle video",
+      "description": "Cycle through inputs (each sent to all outputs) or through layouts (each output to its own input). Wraps around.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Device",
+          "description": "Only needed with more than one UCX."
+        },
+        "inputs": {
+          "name": "Inputs",
+          "description": "Inputs to cycle through, e.g. [I1, I2]. Default if neither field is given."
+        },
+        "layouts": {
+          "name": "Layouts",
+          "description": "Layouts to cycle through, each mapping output to input, e.g. [{O1: I1, O2: I3}, {O1: I2, O2: I4}]."
+        }
+      }
+    },
+    "send_command": {
+      "name": "Send LW3 command",
+      "description": "Send a raw LW3 command and return the response lines.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Device",
+          "description": "Only needed with more than one UCX."
+        },
+        "command": {
+          "name": "Command",
+          "description": "e.g. GET /V1/MEDIA/VIDEO/XP/O1.ConnectedSource"
+        }
+      }
+    },
+    "route": {
+      "name": "Route video",
+      "description": "Apply several routes at once: video outputs in one atomic switch, then the USB hub.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Device",
+          "description": "Only needed with more than one UCX."
+        },
+        "routes": {
+          "name": "Routes",
+          "description": "INPUT:OUTPUT pairs separated by ';', e.g. I1:O1;I3:O2;U1:H1. H1 (or usb) is the USB hub, fed by U1-U4. Use 0 (or off) as the input to disconnect."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Lightware UCX options",
+        "description": "The switcher reports itself as **{detected}**. Advanced entities are the port-level settings and diagnostics (HDCP, 5V, hotplug, USB-C power roles, Ethernet ports, GPIO pins, per-port locks and mutes, EDID). Turning them off removes them.",
+        "data": {
+          "model": "Model",
+          "ocs_connected": "An occupancy sensor is wired to the OCS input",
+          "advanced_entities": "Show advanced entities"
+        }
+      }
+    }
+  },
+  "issues": {
+    "model_mismatch": {
+      "title": "{name}: model doesn't match the device",
+      "description": "{name} is set up as **{chosen}**, but the device reports itself as **{detected}**. Model-specific features may be missing or wrong. Fix it under Settings → Devices & services → Lightware UCX → Configure."
+    }
+  }
+}
