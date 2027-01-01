@@ -24,8 +24,6 @@ jobs:
       - run: pytest -q
 
   hacs:
-    # HACS only validates public repositories; skipped while this repo is private.
-    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     steps:
       - uses: hacs/action@main

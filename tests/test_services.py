@@ -76,3 +76,25 @@ async def test_send_command_is_admin_only(hass, sim, hass_read_only_user):
     with pytest.raises(Unauthorized):
         await hass.services.async_call(DOMAIN, "send_command", {"command": "GET /.ProductName"}, blocking=True,
                                        return_response=True, context=Context(user_id=hass_read_only_user.id))
+
+
+@pytest.mark.parametrize("service,data", [
+    ("route", {"routes": "I2:O1"}),
+    ("switch_video", {"input": "I2", "output": "O1"}),
+    ("toggle_video", {"layouts": [{"O1": "I1"}, {"O1": "I2"}]}),
+])
+async def test_routing_services_respect_entity_permissions(hass, sim, hass_read_only_user, hass_admin_user, service, data):
+    from homeassistant.core import Context
+    from homeassistant.exceptions import Unauthorized
+    await setup_entry(hass, sim)
+    before = sim.get(f"{XP}/O1", "ConnectedSource")
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(DOMAIN, service, data, blocking=True,
+                                       return_response=service == "toggle_video",
+                                       context=Context(user_id=hass_read_only_user.id))
+    assert sim.get(f"{XP}/O1", "ConnectedSource") == before
+    # Admins (and automations, which have no user) can.
+    await hass.services.async_call(DOMAIN, service, data, blocking=True,
+                                   return_response=service == "toggle_video",
+                                   context=Context(user_id=hass_admin_user.id))
+    assert sim.get(f"{XP}/O1", "ConnectedSource") != before or service == "toggle_video"

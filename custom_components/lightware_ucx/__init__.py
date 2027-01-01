@@ -7,9 +7,10 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
-from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError, ServiceValidationError, Unauthorized
+from homeassistant.auth.permissions.const import POLICY_CONTROL
+from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError, ServiceValidationError, Unauthorized, UnknownUser
 import homeassistant.helpers.config_validation as cv
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
 from .const import CONF_ADVANCED, CONF_MODEL, CONF_OCS, DOMAIN, PLATFORMS, model_base
 from .hub import UCXHub
@@ -105,6 +106,26 @@ def _hub(hass: HomeAssistant, call: ServiceCall) -> UCXHub:
     return entries[0].runtime_data
 
 
+async def _check_control(hass: HomeAssistant, call: ServiceCall, hub: UCXHub, outputs) -> None:
+    """Routing services change what the output/USB selects control, so apply the
+    same rule as the entities: a non-admin user needs control permission on the
+    source select of every output the call would change. Automations and scripts
+    (no user on the context) are not restricted."""
+    if not call.context.user_id:
+        return
+    user = await hass.auth.async_get_user(call.context.user_id)
+    if user is None:
+        raise UnknownUser(context=call.context)
+    if user.is_admin:
+        return
+    registry = er.async_get(hass)
+    for out in outputs:
+        key = "usb_H1_source" if out == "H1" else f"video_{out}_source"
+        entity_id = registry.async_get_entity_id("select", DOMAIN, f"{hub.serial}_{key}")
+        if not entity_id or not user.permissions.check_entity(entity_id, POLICY_CONTROL):
+            raise Unauthorized(context=call.context, entity_id=entity_id, permission=POLICY_CONTROL)
+
+
 def _register_services(hass: HomeAssistant) -> None:
     async def switch_video(call: ServiceCall) -> None:
         hub = _hub(hass, call)
@@ -113,6 +134,7 @@ def _register_services(hass: HomeAssistant) -> None:
             out = hub.resolve_video_output(call.data["output"]) if "output" in call.data else None
         except ValueError as exc:
             raise ServiceValidationError(str(exc)) from exc
+        await _check_control(hass, call, hub, [out] if out else hub.video_outputs)
         try:
             await hub.switch_video(inp, out)
         except (LW3Error, ConnectionError, TimeoutError) as exc:
@@ -124,6 +146,7 @@ def _register_services(hass: HomeAssistant) -> None:
             layout = hub.parse_routes(call.data["routes"])
         except ValueError as exc:
             raise ServiceValidationError(str(exc)) from exc
+        await _check_control(hass, call, hub, layout)
         try:
             await hub.apply_layout(layout)
         except (LW3Error, ConnectionError, TimeoutError) as exc:
@@ -139,6 +162,8 @@ def _register_services(hass: HomeAssistant) -> None:
                 inputs = [hub.resolve_video_input(i) for i in call.data.get("inputs", ["I1", "I2"])]
         except ValueError as exc:
             raise ServiceValidationError(str(exc)) from exc
+        affected = {o for lay in layouts for o in lay} if "layouts" in call.data else set(hub.video_outputs)
+        await _check_control(hass, call, hub, affected)
         try:
             if "layouts" in call.data:
                 n = await hub.toggle_layouts(layouts)
