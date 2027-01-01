@@ -59,7 +59,7 @@ Tested hardware: UCX-4x2-HC30. The other models are implemented from Lightware's
 Ports can be given as an id (`I1`, `U2`), a number, or the port name shown on the device.
 
 ## Installation (HACS)
-1. In HACS, go to *⋮ → Custom repositories*, add this repository and choose the *Integration* category.
+1. In HACS, search for **Lightware UCX** and open it.
 2. Install **Lightware UCX** and restart Home Assistant.
 3. Go to *Settings → Devices & services → Add integration → Lightware UCX*, then enter the switcher's IP.
    Leave the port at 6107.
